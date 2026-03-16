@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"> <!-- 解決亂碼的最關鍵設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>旅行小帳冊 by Titan</title>
+  
+  <!-- 引入 React 與 Babel 以支援 JSX -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&display=swap');
+    body { font-family: 'Noto Serif TC', serif; background-color: #FAF9F6; color: #4A443C; }
+    .animate-fade-in-up { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-scale-in { animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeInUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
+    /* 隱藏數字輸入框箭頭 */
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="selection:bg-[#D48C70] selection:text-white p-4 md:p-8">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function App() {
+      const [mainTitle, setMainTitle] = useState('沖繩五天四夜總結算');
+      const [members, setMembers] = useState([
+        { id: 1, name: 'Alice', paid: 1500 },
+        { id: 2, name: 'Bob', paid: 0 },
+      ]);
+      const [expenses, setExpenses] = useState([
+        { id: 1, name: 'Bob的專屬紀念品', amount: 500, sharedBy: [2] }
+      ]);
+      const [results, setResults] = useState(null);
+
+      // 精簡：直接計算總和
+      const currentTotalPaid = members.reduce((sum, m) => sum + (parseFloat(m.paid) || 0), 0);
+      const currentTotalExtra = expenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0);
+
+      const addMember = () => {
+        const newMember = { id: Date.now(), name: `成員 ${members.length + 1}`, paid: 0 };
+        setMembers([...members, newMember]);
+        setExpenses(expenses.map(exp => ({ ...exp, sharedBy: [...exp.sharedBy, newMember.id] })));
+      };
+
+      const updateMember = (id, field, value) => {
+        setMembers(members.map(m => m.id === id ? { ...m, [field]: value } : m));
+        setResults(null);
+      };
+
+      const removeMember = (id) => {
+        setMembers(members.filter(m => m.id !== id));
+        setExpenses(expenses.map(exp => ({ ...exp, sharedBy: exp.sharedBy.filter(mId => mId !== id) })));
+        setResults(null);
+      };
+
+      const addExpense = () => {
+        setExpenses([...expenses, { id: Date.now(), name: `額外項目 ${expenses.length + 1}`, amount: 0, sharedBy: members.map(m => m.id) }]);
+        setResults(null);
+      };
+
+      const updateExpense = (id, field, value) => {
+        setExpenses(expenses.map(exp => exp.id === id ? { ...exp, [field]: value } : exp));
+        setResults(null);
+      };
+
+      const toggleExpenseMember = (expenseId, memberId) => {
+        setExpenses(expenses.map(exp => {
+          if (exp.id === expenseId) {
+            const newSharedBy = exp.sharedBy.includes(memberId)
+              ? exp.sharedBy.filter(id => id !== memberId)
+              : [...exp.sharedBy, memberId];
+            return { ...exp, sharedBy: newSharedBy };
+          }
+          return exp;
+        }));
+        setResults(null);
+      };
+
+      const removeExpense = (id) => {
+        setExpenses(expenses.filter(exp => exp.id !== id));
+        setResults(null);
+      };
+
+      const handleCalculate = () => {
+        const totalPaid = members.reduce((sum, m) => sum + (parseFloat(m.paid) || 0), 0);
+        const totalExtra = expenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0);
+        const generalPool = Math.max(0, totalPaid - totalExtra);
+        let totalRemainder = 0;
+        const baseShare = members.length > 0 ? Math.floor(generalPool / members.length) : 0;
+        
+        if (members.length > 0) totalRemainder += generalPool % members.length;
+
+        const memberStats = {};
+        members.forEach(m => {
+          memberStats[m.id] = { ...m, paidAmount: parseFloat(m.paid) || 0, payableAmount: baseShare, extraPayable: 0 };
+        });
+
+        expenses.forEach(exp => {
+          const amount = parseFloat(exp.amount) || 0;
+          const shareCount = exp.sharedBy.length;
+          if (shareCount > 0 && amount > 0) {
+            const shareAmount = Math.floor(amount / shareCount);
+            totalRemainder += amount % shareCount;
+            exp.sharedBy.forEach(mId => {
+              if (memberStats[mId]) {
+                memberStats[mId].payableAmount += shareAmount;
+                memberStats[mId].extraPayable += shareAmount;
+              }
+            });
+          }
+        });
+
+        const debtors = [];
+        const creditors = [];
+        const displayStats = [];
+
+        members.forEach(m => {
+          const stats = memberStats[m.id];
+          const balance = stats.paidAmount - stats.payableAmount;
+          stats.balance = balance;
+          displayStats.push(stats);
+          if (balance < -0.01) debtors.push({ ...m, amount: Math.abs(balance) });
+          else if (balance > 0.01) creditors.push({ ...m, amount: balance });
+        });
+
+        debtors.sort((a, b) => b.amount - a.amount);
+        creditors.sort((a, b) => b.amount - a.amount);
+
+        const transfers = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const debtor = debtors[i];
+          const creditor = creditors[j];
+          const transferAmount = Math.min(debtor.amount, creditor.amount);
+          if (transferAmount > 0) transfers.push({ from: debtor.name, to: creditor.name, amount: transferAmount });
+          debtor.amount -= transferAmount;
+          creditor.amount -= transferAmount;
+          if (debtor.amount < 0.01) i++;
+          if (creditor.amount < 0.01) j++;
+        }
+
+        setResults({ transfers, totalRemainder, displayStats, totalPaid, totalExtra, mainTitle: mainTitle || '無名目結算' });
+        setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 100);
+      };
+
+      return (
+        <div className="max-w-3xl mx-auto space-y-8">
+          <header className="text-center pt-8 pb-4">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-widest text-[#3A352F] mb-2 flex items-center justify-center gap-3">
+              <span className="text-[#D48C70]">✨</span>
+              旅行小帳冊 <span className="text-xl md:text-2xl text-[#8DA399] font-medium tracking-normal">by Titan</span>
+              <span className="text-[#D48C70]">✨</span>
+            </h1>
+            <p className="text-[#8B8476] mt-2 tracking-wide">清晰理算，算出每一分應付金額</p>
+          </header>
+
+          <section className="bg-white rounded-2xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[#E8E6E1]">
+            <div className="mb-6 pb-6 border-b border-[#F0EEEA]">
+              <label className="flex items-center gap-2 text-lg font-bold text-[#3A352F] mb-3">
+                📄 本次總結算名目
+              </label>
+              <input 
+                type="text" value={mainTitle} onChange={e => setMainTitle(e.target.value)} placeholder="例如：日本京阪神五日遊"
+                className="w-full bg-[#FAF9F6] border border-[#E8E6E1] rounded-xl px-4 py-3 focus:outline-none focus:border-[#D48C70] focus:ring-1 focus:ring-[#D48C70] transition-all font-bold text-xl text-[#3A352F]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold flex items-center gap-2 text-[#3A352F]">
+                👤 成員與墊付金額
+              </h2>
+              <button onClick={addMember} className="text-sm flex items-center gap-1 text-[#8DA399] hover:text-[#728A7F] transition-colors font-medium bg-[#F2F5F3] px-3 py-1.5 rounded-full">
+                ➕ 加入成員
+              </button>
+            </div>
+
+            <div className="space-y-4 mb-6">
+              {members.map((member) => (
+                <div key={member.id} className="flex flex-col md:flex-row items-start md:items-center gap-3 group">
+                  <input
+                    type="text" value={member.name} onChange={(e) => updateMember(member.id, 'name', e.target.value)} placeholder="成員名稱"
+                    className="flex-1 w-full bg-[#FAF9F6] border border-[#E8E6E1] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#8DA399] focus:ring-1 focus:ring-[#8DA399] transition-all"
+                  />
+                  <div className="flex items-center gap-2 w-full md:w-auto">
+                    <div className="relative flex-1 md:w-40">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8B8476]">$</span>
+                      <input
+                        type="number" value={member.paid || ''} onChange={(e) => updateMember(member.id, 'paid', e.target.value)} placeholder="墊付金額" min="0"
+                        className="w-full bg-[#FAF9F6] border border-[#E8E6E1] rounded-xl pl-8 pr-4 py-2.5 focus:outline-none focus:border-[#D48C70] focus:ring-1 focus:ring-[#D48C70] transition-all font-bold"
+                      />
+                    </div>
+                    {members.length > 2 && (
+                      <button onClick={() => removeMember(member.id)} className="p-2.5 text-[#C9BEB1] hover:text-[#D48C70] hover:bg-[#FFF5F2] rounded-xl transition-all" title="移除成員">
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 bg-gradient-to-r from-[#F6F7F6] to-[#F0F2F1] rounded-xl flex justify-between items-center border border-[#E8EBE9]">
+              <span className="font-bold text-[#5C554B] flex items-center gap-2">
+                墊付總金額 <span className="text-xs text-[#8B8476] font-normal">(系統將以此總額進行分攤計算)</span>
+              </span>
+              <span className="text-2xl font-bold text-[#8DA399] flex items-center">
+                💲 {currentTotalPaid.toLocaleString()}
+              </span>
+            </div>
+          </section>
+
+          <section className="bg-white rounded-2xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-[#E8E6E1]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
+              <div>
+                <h2 className="text-xl font-bold flex items-center gap-2 text-[#3A352F]">
+                  🧾 額外指定分攤項目 <span className="text-sm font-normal text-[#8B8476]">(選填)</span>
+                </h2>
+                <p className="text-xs text-[#8B8476] mt-1 ml-6">此區金額將先從總金額中扣除，並由您指定的成員獨立分攤</p>
+              </div>
+              <button onClick={addExpense} className="text-sm flex items-center justify-center gap-1 text-[#D48C70] hover:text-[#BD7255] transition-colors font-medium bg-[#FFF5F2] px-3 py-1.5 rounded-full shrink-0">
+                ➕ 新增項目
+              </button>
+            </div>
+
+            {currentTotalExtra > currentTotalPaid && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-red-600 text-sm animate-scale-in">
+                <span className="text-xl">⚠️</span>
+                <p>注意：額外項目的總額 (${currentTotalExtra.toLocaleString()}) 已超過目前的墊付總額 (${currentTotalPaid.toLocaleString()})。請確認是否漏記了某人的墊付金額！</p>
+              </div>
+            )}
+
+            <div className="space-y-6">
+              {expenses.map((expense) => (
+                <div key={expense.id} className="p-5 rounded-xl border border-[#F0EEEA] bg-[#FCFBF9] relative">
+                  <button onClick={() => removeExpense(expense.id)} className="absolute top-4 right-4 text-[#C9BEB1] hover:text-red-400 transition-colors">
+                    🗑️
+                  </button>
+                  
+                  <div className="flex flex-col md:flex-row gap-4 mb-4 pr-8">
+                    <input
+                      type="text" value={expense.name} onChange={(e) => updateExpense(expense.id, 'name', e.target.value)} placeholder="例如：伴手禮、獨立車資..."
+                      className="flex-1 bg-white border border-[#E8E6E1] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#8DA399] focus:ring-1 focus:ring-[#8DA399] transition-all font-bold text-lg"
+                    />
+                    <div className="relative md:w-48">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8B8476]">$</span>
+                      <input
+                        type="number" value={expense.amount || ''} onChange={(e) => updateExpense(expense.id, 'amount', e.target.value)} placeholder="總金額" min="0"
+                        className="w-full bg-white border border-[#E8E6E1] rounded-xl pl-8 pr-4 py-2.5 focus:outline-none focus:border-[#D48C70] focus:ring-1 focus:ring-[#D48C70] transition-all font-bold text-lg text-[#D48C70]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-[#8B8476] mb-2 flex items-center gap-1">
+                      ✅ 指定由誰分攤這筆費用：
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {members.map(member => {
+                        const isSelected = expense.sharedBy.includes(member.id);
+                        return (
+                          <button
+                            key={member.id} onClick={() => toggleExpenseMember(expense.id, member.id)}
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all duration-300 ${
+                              isSelected ? 'bg-[#8DA399] border-[#8DA399] text-white shadow-sm' : 'bg-white border-[#E8E6E1] text-[#A39D93] hover:border-[#8DA399] hover:text-[#8DA399]'
+                            }`}
+                          >
+                            {member.name || '未命名'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="flex justify-center pt-4 pb-8">
+            <button
+              onClick={handleCalculate}
+              className="group relative inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#4A443C] text-white rounded-full overflow-hidden transition-transform active:scale-95 shadow-lg shadow-[#4A443C]/20 hover:shadow-[#4A443C]/40"
+            >
+              <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
+              <span className="relative z-10 text-xl">🧮</span>
+              <span className="text-lg font-bold tracking-widest relative z-10">產生結算明細</span>
+            </button>
+          </div>
+
+          {results && (
+            <section className="bg-white rounded-2xl p-6 md:p-10 shadow-[0_20px_50px_rgb(0,0,0,0.06)] border border-[#E8E6E1] mb-12 animate-scale-in">
+              <h2 className="text-2xl md:text-3xl font-bold text-center mb-2 text-[#3A352F] tracking-wider">
+                {results.mainTitle}
+              </h2>
+              <p className="text-center text-[#8B8476] mb-8 font-medium">總花費 ${results.totalPaid.toLocaleString()}</p>
+              
+              <div className="max-w-2xl mx-auto mb-10">
+                <h3 className="text-lg font-bold text-[#3A352F] mb-4 border-l-4 border-[#8DA399] pl-3">每人帳務明細</h3>
+                <div className="grid gap-3">
+                  {results.displayStats.map((stat, i) => (
+                    <div key={stat.id} className="bg-[#FAF9F6] border border-[#E8E6E1] rounded-xl p-4 flex flex-col sm:flex-row justify-between sm:items-center animate-fade-in-up" style={{ animationDelay: `${i * 0.05}s` }}>
+                      <div className="mb-2 sm:mb-0">
+                        <span className="font-bold text-lg text-[#5C554B] mr-2">{stat.name}</span>
+                        <span className="text-sm text-[#8B8476] bg-white px-2 py-1 rounded-md border border-[#F0EEEA]">已墊付 ${stat.paidAmount.toLocaleString()}</span>
+                      </div>
+                      <div className="text-left sm:text-right">
+                        <div className="text-sm text-[#8B8476] mb-1">
+                          應付總額 <span className="text-xl font-bold text-[#3A352F] ml-1">${stat.payableAmount.toLocaleString()}</span>
+                        </div>
+                        <div className={`text-sm font-bold ${stat.balance > 0 ? 'text-[#8DA399]' : stat.balance < 0 ? 'text-[#D48C70]' : 'text-[#8B8476]'}`}>
+                          {stat.balance > 0 ? `結算：將收回 $${stat.balance.toLocaleString()}` : stat.balance < 0 ? `結算：需支付 $${Math.abs(stat.balance).toLocaleString()}` : '結算：已結清'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="w-full h-px bg-[#E8E6E1] my-8"></div>
+
+              <div className="space-y-4 max-w-2xl mx-auto">
+                <h3 className="text-lg font-bold text-[#3A352F] mb-4 border-l-4 border-[#D48C70] pl-3">付款動作指示</h3>
+                {results.transfers.length === 0 ? (
+                  <div className="text-center py-12 bg-[#FAF9F6] rounded-2xl border border-dashed border-[#E8E6E1]">
+                    <p className="text-lg text-[#8B8476]">太棒了！大家互不相欠，帳目已完美平衡。</p>
+                  </div>
+                ) : (
+                  results.transfers.map((t, i) => (
+                    <div 
+                      key={i} 
+                      className="flex flex-col sm:flex-row items-center justify-between p-5 bg-gradient-to-r from-[#FCFBF9] to-white rounded-2xl border border-[#F0EEEA] animate-fade-in-up"
+                      style={{ animationDelay: `${(results.displayStats.length + i) * 0.05}s` }}
+                    >
+                      <div className="flex items-center gap-3 text-lg font-medium text-[#5C554B] mb-3 sm:mb-0">
+                        <span className="font-bold border-b-2 border-[#D48C70] pb-0.5 text-[#D48C70]">{t.from}</span>
+                        <span className="text-sm text-[#8B8476] px-2">應付給</span>
+                        <span className="font-bold border-b-2 border-[#8DA399] pb-0.5 text-[#8DA399]">{t.to}</span>
+                      </div>
+                      
+                      <div className="flex items-center text-3xl font-bold text-[#D48C70] bg-[#FFF5F2] px-6 py-2 rounded-full shadow-inner">
+                        <span className="text-xl mr-1 opacity-70">💲</span>
+                        {t.amount.toLocaleString()}
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {results.totalRemainder > 0 && (
+                  <div 
+                    className="mt-8 p-6 bg-[#F6F7F6] rounded-2xl border border-[#E1E5E3] flex flex-col sm:flex-row items-center justify-between animate-fade-in-up"
+                    style={{ animationDelay: `${(results.displayStats.length + results.transfers.length) * 0.05}s` }}
+                  >
+                    <div>
+                      <h3 className="text-lg font-bold text-[#3A352F] flex items-center gap-2">
+                        ✨ 除不盡的小零頭
+                      </h3>
+                      <p className="text-sm text-[#8B8476] mt-1">
+                        這些是無法整除的餘額，未分配給任何人，可當作公積金。
+                      </p>
+                    </div>
+                    <div className="text-2xl font-bold text-[#8DA399] mt-4 sm:mt-0 flex items-center bg-white px-5 py-2 rounded-full shadow-sm">
+                      <span className="text-xl mr-1 opacity-70">💲</span>
+                      {results.totalRemainder.toLocaleString()}
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="mt-10 text-center text-sm text-[#C9BEB1]">
+                <p>旅行小帳冊 by Titan • 清算完成</p>
+              </div>
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
