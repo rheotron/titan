@@ -1,0 +1,578 @@
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --sage:#6b9474;--sage-l:#e6f0e8;--sage-m:#b8d4bd;--sage-d:#3d5e43;
+  --sand:#b8a484;--sand-l:#f7f2ea;--sand-m:#e4d8c4;
+  --ink:#28261e;--ink-m:#5c5848;--ink-l:#9c9888;
+  --cream:#fefbf5;--cream-d:#f2ece0;
+  --rust:#a85840;--rust-l:#f5e8e4;
+  --border:#ddd4c0;--border-l:#ede8dc;
+  --radius:14px;--radius-s:9px;
+}
+body{background:var(--cream);font-family:'Noto Serif TC',serif;color:var(--ink);}
+.app{max-width:660px;margin:0 auto;padding:0 1rem 5rem;}
+.header{text-align:center;padding:2.2rem 0 1.6rem;position:relative;}
+.header::after{content:'';display:block;width:36px;height:1.5px;background:var(--sage-m);margin:.9rem auto 0;}
+.header-en{font-family:'Lora',serif;font-style:italic;font-size:.72rem;letter-spacing:.18em;color:var(--ink-l);margin-bottom:.35rem;}
+.header h1{font-family:'Lora',serif;font-size:1.8rem;font-weight:500;letter-spacing:.05em;color:var(--ink);line-height:1.2;}
+.header h1 em{font-style:italic;color:var(--sage);}
+.header-by{font-size:.62rem;letter-spacing:.14em;color:var(--ink-l);margin-top:.3rem;}
+.step{margin-bottom:1.3rem;}
+.step-head{display:flex;align-items:center;gap:.55rem;margin-bottom:.55rem;padding-left:.1rem;}
+.step-dot{width:21px;height:21px;border-radius:50%;background:var(--sage);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-dot svg{width:9px;height:9px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.step-lbl{font-size:.66rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-m);}
+.panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1.15rem 1.35rem;}
+input[type=text],input[type=number],select{
+  width:100%;background:var(--cream);border:1px solid var(--border);border-radius:var(--radius-s);
+  padding:9px 12px;font-family:'Noto Serif TC',serif;font-size:.84rem;color:var(--ink);
+  outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;-webkit-appearance:none;
+}
+input:focus,select:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(107,148,116,.12);}
+input::placeholder{color:var(--ink-l);}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239c9888'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;cursor:pointer;}
+
+/* currency row */
+.currency-row{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:.9rem;}
+.ccy-lbl{font-size:.66rem;letter-spacing:.08em;color:var(--ink-l);margin-bottom:4px;text-transform:uppercase;}
+.ccy-arrow{color:var(--ink-l);font-size:.85rem;text-align:center;padding-top:20px;}
+.rate-info{font-size:.68rem;color:var(--sage-d);margin-top:.4rem;text-align:center;min-height:1em;}
+.rate-err{color:var(--rust);font-size:.68rem;text-align:center;margin-top:.4rem;}
+
+/* total row */
+.total-row{display:flex;gap:8px;align-items:center;}
+.total-ccy{font-family:'Lora',serif;font-size:.88rem;color:var(--ink-m);background:var(--cream-d);border:1px solid var(--border);border-radius:var(--radius-s);padding:9px 12px;white-space:nowrap;flex-shrink:0;}
+
+/* tags */
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;min-height:4px;}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 12px;font-size:.74rem;border:1px solid;letter-spacing:.03em;}
+.tag-x{background:none;border:none;cursor:pointer;font-size:13px;line-height:1;padding:0;opacity:.5;}
+.tag-x:hover{opacity:1;}
+.add-row{display:flex;gap:7px;}
+.btn-sm{background:none;border:1px solid var(--border);border-radius:var(--radius-s);padding:7px 15px;font-size:.74rem;font-family:'Noto Serif TC',serif;color:var(--ink-m);cursor:pointer;white-space:nowrap;transition:all .15s;}
+.btn-sm:hover{border-color:var(--sage);color:var(--sage);}
+.payer-section{margin-top:.95rem;padding-top:.85rem;border-top:1px solid var(--border-l);}
+.payer-hint{font-size:.66rem;letter-spacing:.07em;color:var(--ink-l);margin-bottom:.55rem;}
+.payer-row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-bottom:7px;}
+.payer-name{font-size:.8rem;padding-left:2px;min-width:52px;}
+.amt-field{display:flex;align-items:center;gap:6px;}
+.amt-pfx{font-size:.72rem;color:var(--ink-l);white-space:nowrap;font-family:'Lora',serif;flex-shrink:0;}
+.amt-field input{flex:1;}
+
+/* extras */
+.extra-card{background:var(--sand-l);border:1px solid var(--border-l);border-radius:var(--radius-s);padding:.95rem 1.05rem;margin-bottom:8px;}
+.extra-top{display:grid;grid-template-columns:1fr 120px 26px;gap:7px;align-items:center;margin-bottom:.75rem;}
+.who-lbl{font-size:.63rem;letter-spacing:.1em;color:var(--ink-l);margin-bottom:5px;text-transform:uppercase;}
+.who-pills{display:flex;flex-wrap:wrap;gap:5px;}
+.who-btn{display:inline-block;border-radius:999px;padding:4px 13px;font-size:.74rem;cursor:pointer;border:1px solid var(--border);color:var(--ink-l);background:#fff;font-family:'Noto Serif TC',serif;transition:all .18s;user-select:none;-webkit-user-select:none;}
+.who-btn:hover{border-color:var(--sage-m);color:var(--ink-m);}
+.who-btn.on{border-color:var(--sage);font-weight:500;}
+.rm-btn{background:none;border:none;cursor:pointer;color:var(--ink-l);font-size:16px;line-height:1;padding:2px;transition:color .15s;}
+.rm-btn:hover{color:var(--rust);}
+.btn-full{width:100%;background:none;border:1px dashed var(--border);border-radius:var(--radius-s);padding:9px;font-size:.74rem;font-family:'Noto Serif TC',serif;color:var(--ink-l);cursor:pointer;transition:all .15s;letter-spacing:.04em;margin-top:2px;}
+.btn-full:hover{border-color:var(--sage);color:var(--sage);background:var(--sage-l);}
+.calc-btn{width:100%;margin-top:.4rem;background:var(--ink);color:var(--cream);border:none;border-radius:var(--radius);padding:14px;font-family:'Lora',serif;font-size:1rem;font-style:italic;letter-spacing:.06em;cursor:pointer;transition:opacity .2s,transform .1s;}
+.calc-btn:hover{opacity:.84;}
+.calc-btn:active{transform:scale(.99);}
+
+/* results */
+.r-sep{border:none;border-top:1px solid var(--border);margin:1.8rem 0 0;}
+.r-section-lbl{font-family:'Lora',serif;font-style:italic;font-size:.82rem;color:var(--ink-l);text-align:center;letter-spacing:.08em;margin:.9rem 0;display:flex;align-items:center;gap:.55rem;}
+.r-section-lbl::before,.r-section-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.p-card{border-radius:var(--radius);padding:1rem 1.3rem;margin-bottom:8px;border:1px solid;display:flex;align-items:center;gap:.9rem;opacity:0;transform:translateY(12px);transition:opacity .42s ease,transform .42s ease;}
+.p-card.show{opacity:1;transform:translateY(0);}
+.p-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-size:.9rem;font-weight:500;flex-shrink:0;}
+.p-info{flex:1;min-width:0;}
+.p-name-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:2px;}
+.p-name{font-size:.88rem;font-weight:500;letter-spacing:.03em;}
+.p-detail{font-size:.65rem;opacity:.58;letter-spacing:.02em;line-height:1.5;}
+.bar-bg{height:2px;border-radius:1px;margin-top:6px;opacity:.28;}
+.bar-fg{height:2px;border-radius:1px;width:0;transition:width .65s cubic-bezier(.4,0,.2,1);}
+.badge{font-size:.56rem;padding:2px 7px;border-radius:999px;font-family:'Noto Serif TC',serif;display:inline-flex;align-items:center;}
+.p-amt-col{text-align:right;flex-shrink:0;}
+.p-amt-lbl{font-size:.6rem;font-family:'Noto Serif TC',serif;opacity:.52;letter-spacing:.06em;margin-bottom:2px;}
+.p-amt{font-family:'Lora',serif;font-size:1.9rem;font-weight:600;line-height:1;letter-spacing:-.01em;}
+.p-amt-u{font-size:.72rem;font-family:'Noto Serif TC',serif;opacity:.65;margin-right:2px;}
+.p-conv{font-size:.68rem;font-family:'Lora',serif;font-style:italic;opacity:.55;margin-top:2px;}
+
+.t-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-s);padding:.85rem 1.15rem;margin-bottom:6px;display:flex;align-items:center;gap:9px;opacity:0;transform:translateY(8px);transition:opacity .38s ease,transform .38s ease;}
+.t-card.show{opacity:1;transform:translateY(0);}
+.t-from{font-size:.86rem;font-weight:500;color:var(--rust);}
+.t-arr{color:var(--ink-l);font-size:.82rem;flex-shrink:0;}
+.t-to{font-size:.86rem;font-weight:500;color:var(--sage-d);}
+.t-amt{font-family:'Lora',serif;font-size:1.1rem;font-weight:600;color:var(--ink);margin-left:auto;white-space:nowrap;}
+.t-u{font-size:.68rem;font-family:'Noto Serif TC',serif;opacity:.6;margin-right:2px;}
+
+.all-clear{text-align:center;padding:1.1rem;background:var(--sage-l);border:1px solid var(--sage-m);border-radius:var(--radius);opacity:0;transform:scale(.97);transition:opacity .38s,transform .38s;}
+.all-clear.show{opacity:1;transform:scale(1);}
+.all-clear-txt{font-family:'Lora',serif;font-style:italic;font-size:.92rem;color:var(--sage-d);}
+.remainder{display:flex;align-items:center;gap:11px;border:1.5px dashed var(--sand);border-radius:var(--radius);padding:.95rem 1.15rem;background:var(--sand-l);margin-top:6px;opacity:0;transform:translateY(7px);transition:opacity .38s ease,transform .38s ease;}
+.remainder.show{opacity:1;transform:translateY(0);}
+.rem-icon{width:33px;height:33px;border-radius:50%;background:var(--sand-m);display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-size:.88rem;color:var(--ink-m);flex-shrink:0;}
+.rem-body{flex:1;}
+.rem-title{font-size:.8rem;color:var(--ink-m);}
+.rem-sub{font-size:.64rem;color:var(--ink-l);margin-top:2px;}
+.rem-amt{font-family:'Lora',serif;font-size:1.15rem;font-weight:500;color:var(--ink-m);}
+</style>
+
+<div class="app">
+  <div class="header">
+    <div class="header-en">travel ledger</div>
+    <h1>旅行小帳冊 <em>/</em></h1>
+    <div class="header-by">by Titan</div>
+  </div>
+
+  <!-- Step 0: currency -->
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot"><svg viewBox="0 0 10 10"><path d="M5 1v8M2 3.5h5a1.5 1.5 0 010 3H3"/></svg></div>
+      <span class="step-lbl">貨幣設定</span>
+    </div>
+    <div class="panel">
+      <div class="currency-row">
+        <div>
+          <div class="ccy-lbl">記帳貨幣</div>
+          <select id="fromCcy" onchange="onCcyChange()">
+            <option value="TWD">🇹🇼 TWD 新台幣</option>
+            <option value="JPY">🇯🇵 JPY 日圓</option>
+            <option value="USD">🇺🇸 USD 美元</option>
+            <option value="EUR">🇪🇺 EUR 歐元</option>
+            <option value="GBP">🇬🇧 GBP 英鎊</option>
+            <option value="HKD">🇭🇰 HKD 港幣</option>
+            <option value="KRW">🇰🇷 KRW 韓圓</option>
+            <option value="CNY">🇨🇳 CNY 人民幣</option>
+            <option value="SGD">🇸🇬 SGD 新加坡幣</option>
+            <option value="THB">🇹🇭 THB 泰銖</option>
+            <option value="AUD">🇦🇺 AUD 澳幣</option>
+            <option value="MYR">🇲🇾 MYR 馬來幣</option>
+          </select>
+        </div>
+        <div class="ccy-arrow">⇄</div>
+        <div>
+          <div class="ccy-lbl">換算顯示</div>
+          <select id="toCcy" onchange="onCcyChange()">
+            <option value="none">— 不換算 —</option>
+            <option value="TWD">🇹🇼 TWD 新台幣</option>
+            <option value="JPY">🇯🇵 JPY 日圓</option>
+            <option value="USD">🇺🇸 USD 美元</option>
+            <option value="EUR">🇪🇺 EUR 歐元</option>
+            <option value="GBP">🇬🇧 GBP 英鎊</option>
+            <option value="HKD">🇭🇰 HKD 港幣</option>
+            <option value="KRW">🇰🇷 KRW 韓圓</option>
+            <option value="CNY">🇨🇳 CNY 人民幣</option>
+            <option value="SGD">🇸🇬 SGD 新加坡幣</option>
+            <option value="THB">🇹🇭 THB 泰銖</option>
+            <option value="AUD">🇦🇺 AUD 澳幣</option>
+            <option value="MYR">🇲🇾 MYR 馬來幣</option>
+          </select>
+        </div>
+      </div>
+      <div id="rateInfo" class="rate-info"></div>
+    </div>
+  </div>
+
+  <!-- Step 1: total -->
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot"><svg viewBox="0 0 10 10"><path d="M2 5h6M5 2v6"/></svg></div>
+      <span class="step-lbl">應付總金額</span>
+    </div>
+    <div class="panel">
+      <div class="total-row">
+        <span class="total-ccy" id="totalCcyLbl">NT$</span>
+        <input type="number" id="totalAmt" placeholder="輸入這次的總費用" min="0"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: members -->
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot"><svg viewBox="0 0 10 10"><circle cx="5" cy="3.5" r="1.5"/><path d="M2 8.5c0-1.66 1.34-3 3-3s3 1.34 3 3"/></svg></div>
+      <span class="step-lbl">成員與墊付金額</span>
+    </div>
+    <div class="panel">
+      <div class="tags" id="peopleTags"></div>
+      <div class="add-row">
+        <input type="text" id="personInput" placeholder="輸入姓名，按 Enter 加入" style="flex:1;"/>
+        <button class="btn-sm" onclick="addPerson()">＋ 加入</button>
+      </div>
+      <div class="payer-section" id="payerSection" style="display:none;">
+        <div class="payer-hint">各自墊付了多少錢（未墊付請留空）</div>
+        <div id="payerRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: extras -->
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot"><svg viewBox="0 0 10 10"><path d="M1 5h8M5 1v8"/></svg></div>
+      <span class="step-lbl">額外分攤項目（選填）</span>
+    </div>
+    <div class="panel">
+      <div id="extraList"></div>
+      <button class="btn-full" onclick="addExtra()">＋ 新增項目</button>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">計算結算明細 →</button>
+  <div id="results"></div>
+</div>
+
+<script>
+let people=[], extras=[], eid=0, payerAmounts={};
+let fxRate=null, fromCcy='TWD', toCcy='none';
+
+const SYMBOLS={TWD:'NT$',JPY:'¥',USD:'$',EUR:'€',GBP:'£',HKD:'HK$',KRW:'₩',CNY:'¥',SGD:'S$',THB:'฿',AUD:'A$',MYR:'RM'};
+
+function symOf(c){return SYMBOLS[c]||c+' ';}
+
+const PAL=[
+  {bg:'#e6f0e8',bd:'#9ec8a8',tx:'#2d5e3a',av:'#bcddc4'},
+  {bg:'#e4eef5',bd:'#90b8d4',tx:'#1e4e68',av:'#b4d2e8'},
+  {bg:'#f5ede8',bd:'#d09888',tx:'#7a3020',av:'#e4bcb0'},
+  {bg:'#f0ece0',bd:'#c8b890',tx:'#5c4418',av:'#ddd0b0'},
+  {bg:'#ede8f4',bd:'#b4a0d0',tx:'#3c2870',av:'#d0c4e8'},
+  {bg:'#e8f4ee',bd:'#90c8b0',tx:'#1e5c44',av:'#b4dcc8'},
+  {bg:'#f4eae4',bd:'#d0a890',tx:'#6a3020',av:'#e8c8b8'},
+  {bg:'#edf4f0',bd:'#98c8b0',tx:'#245c40',av:'#bcdccc'},
+];
+function pal(i){return PAL[i%PAL.length];}
+function pidx(n){return people.indexOf(n);}
+
+/* ── FX ── */
+async function fetchRate(f,t){
+  if(f===t||t==='none')return null;
+  try{
+    const r=await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${f.toLowerCase()}.json`);
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    return d[f.toLowerCase()]?.[t.toLowerCase()]||null;
+  }catch{
+    try{
+      const r2=await fetch(`https://latest.currency-api.pages.dev/v1/currencies/${f.toLowerCase()}.json`);
+      if(!r2.ok)throw 0;
+      const d2=await r2.json();
+      return d2[f.toLowerCase()]?.[t.toLowerCase()]||null;
+    }catch{return null;}
+  }
+}
+
+async function onCcyChange(){
+  fromCcy=document.getElementById('fromCcy').value;
+  toCcy=document.getElementById('toCcy').value;
+  document.getElementById('totalCcyLbl').textContent=symOf(fromCcy);
+  const info=document.getElementById('rateInfo');
+  if(toCcy==='none'||toCcy===fromCcy){
+    info.textContent='';fxRate=null;
+    info.className='rate-info';return;
+  }
+  info.className='rate-info';
+  info.textContent='載入匯率中…';
+  const rate=await fetchRate(fromCcy,toCcy);
+  if(rate){
+    fxRate=rate;
+    const today=new Date().toLocaleDateString('zh-TW',{month:'long',day:'numeric'});
+    info.textContent=`今日匯率（${today}）：1 ${fromCcy} ≈ ${rate<1?rate.toFixed(4):rate.toFixed(2)} ${toCcy}`;
+  } else {
+    fxRate=null;
+    info.className='rate-err';
+    info.textContent='匯率載入失敗，結果將不顯示換算';
+  }
+}
+
+/* ── people ── */
+function renderTags(){
+  document.getElementById('peopleTags').innerHTML=people.map((p,i)=>{
+    const c=pal(i);
+    return `<span class="tag" style="background:${c.bg};border-color:${c.bd};color:${c.tx};">${p}<button class="tag-x" style="color:${c.tx};" onclick="removePerson(${i})">×</button></span>`;
+  }).join('');
+  renderPayerRows();
+  renderExtras();
+}
+
+function renderPayerRows(){
+  const sec=document.getElementById('payerSection');
+  if(people.length===0){sec.style.display='none';return;}
+  sec.style.display='block';
+  document.getElementById('payerRows').innerHTML=people.map((p,i)=>{
+    const c=pal(i);
+    return `<div class="payer-row">
+      <span class="payer-name" style="color:${c.tx};">${p}</span>
+      <div class="amt-field">
+        <span class="amt-pfx">${symOf(fromCcy)}</span>
+        <input type="number" min="0" placeholder="0" value="${payerAmounts[p]||''}"
+          oninput="payerAmounts['${p}']=this.value"/>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addPerson(){
+  const inp=document.getElementById('personInput');
+  const n=inp.value.trim();
+  if(n&&!people.includes(n)){
+    people.push(n);
+    if(!(n in payerAmounts))payerAmounts[n]='';
+    renderTags();
+  }
+  inp.value='';inp.focus();
+}
+document.getElementById('personInput').addEventListener('keydown',e=>{if(e.key==='Enter')addPerson();});
+
+function removePerson(i){
+  const name=people[i];people.splice(i,1);delete payerAmounts[name];renderTags();
+}
+
+/* ── extras – pure JS toggle, no innerHTML re-render on click ── */
+let extras_meta={};// id -> {name,amount,members}
+
+function addExtra(){
+  const id=++eid;
+  extras.push(id);
+  extras_meta[id]={name:'',amount:'',members:[]};
+  renderExtras();
+}
+
+function removeExtra(id){
+  extras=extras.filter(x=>x!==id);
+  delete extras_meta[id];
+  renderExtras();
+}
+
+function renderExtras(){
+  const container=document.getElementById('extraList');
+  container.innerHTML='';
+  extras.forEach(id=>{
+    const ex=extras_meta[id];
+    const card=document.createElement('div');
+    card.className='extra-card';
+    card.id=`ec_${id}`;
+
+    // top row
+    const top=document.createElement('div');
+    top.className='extra-top';
+
+    const nameInp=document.createElement('input');
+    nameInp.type='text';nameInp.placeholder='項目名稱（例：加點、停車費）';nameInp.value=ex.name;
+    nameInp.addEventListener('input',e=>{ex.name=e.target.value;});
+
+    const amtWrap=document.createElement('div');
+    amtWrap.className='amt-field';
+    const amtPfx=document.createElement('span');
+    amtPfx.className='amt-pfx';amtPfx.textContent=symOf(fromCcy);
+    const amtInp=document.createElement('input');
+    amtInp.type='number';amtInp.placeholder='金額';amtInp.min='0';amtInp.value=ex.amount;
+    amtInp.addEventListener('input',e=>{ex.amount=e.target.value;});
+    amtWrap.appendChild(amtPfx);amtWrap.appendChild(amtInp);
+
+    const rmBtn=document.createElement('button');
+    rmBtn.className='rm-btn';rmBtn.textContent='×';
+    rmBtn.addEventListener('click',()=>removeExtra(id));
+
+    top.appendChild(nameInp);top.appendChild(amtWrap);top.appendChild(rmBtn);
+    card.appendChild(top);
+
+    // who
+    const whoLbl=document.createElement('div');whoLbl.className='who-lbl';whoLbl.textContent='選擇分攤成員（可任意組合）';
+    card.appendChild(whoLbl);
+    const whoWrap=document.createElement('div');whoWrap.className='who-pills';
+
+    if(people.length===0){
+      const hint=document.createElement('span');hint.style.cssText='font-size:.7rem;color:var(--ink-l);';hint.textContent='請先新增成員';
+      whoWrap.appendChild(hint);
+    } else {
+      people.forEach((p,pi)=>{
+        const c=pal(pi);
+        const btn=document.createElement('button');
+        btn.className='who-btn'+(ex.members.includes(p)?' on':'');
+        btn.textContent=p;
+        if(ex.members.includes(p)){
+          btn.style.cssText=`border-color:${c.bd};color:${c.tx};background:${c.bg};`;
+        }
+        btn.addEventListener('click',()=>{
+          const idx=ex.members.indexOf(p);
+          if(idx>=0){
+            ex.members.splice(idx,1);
+            btn.classList.remove('on');
+            btn.style.cssText='';
+          } else {
+            ex.members.push(p);
+            btn.classList.add('on');
+            btn.style.cssText=`border-color:${c.bd};color:${c.tx};background:${c.bg};`;
+          }
+        });
+        whoWrap.appendChild(btn);
+      });
+    }
+    card.appendChild(whoWrap);
+    container.appendChild(card);
+  });
+}
+
+/* ── calculate ── */
+function calculate(){
+  const total=parseFloat(document.getElementById('totalAmt').value);
+  if(!total||total<=0){alert('請輸入有效的總金額');return;}
+  if(people.length===0){alert('請至少新增一位成員');return;}
+
+  // sync payer DOM
+  document.querySelectorAll('#payerRows input[type=number]').forEach((inp,i)=>{
+    if(people[i])payerAmounts[people[i]]=inp.value;
+  });
+
+  const exact={},breakdown={};
+  people.forEach(p=>{exact[p]=0;breakdown[p]=[];});
+
+  let remaining=total;
+  extras.forEach(id=>{
+    const ex=extras_meta[id];
+    const amt=parseFloat(ex.amount)||0;
+    if(amt<=0)return;
+    const mems=ex.members.filter(m=>people.includes(m));
+    if(mems.length===0)return;
+    remaining-=amt;
+    const s=amt/mems.length;
+    mems.forEach(m=>{exact[m]+=s;breakdown[m].push({label:ex.name||'額外項目',amt:s});});
+  });
+
+  const base=remaining/people.length;
+  people.forEach(p=>{exact[p]+=base;breakdown[p].unshift({label:'基本均攤',amt:base});});
+
+  const owed={};
+  people.forEach(p=>{owed[p]=Math.floor(exact[p]);});
+  const rem=total-people.reduce((s,p)=>s+owed[p],0);
+
+  const balance={};
+  people.forEach(p=>{
+    const adv=parseFloat(payerAmounts[p])||0;
+    balance[p]=adv-owed[p];
+  });
+
+  // minimal transfers
+  const creds=[...people].filter(p=>balance[p]>0.49).map(p=>({n:p,b:balance[p]})).sort((a,b)=>b.b-a.b);
+  const debts=[...people].filter(p=>balance[p]<-0.49).map(p=>({n:p,b:-balance[p]})).sort((a,b)=>b.b-a.b);
+  const transfers=[];
+  let ci=0,di=0;
+  while(ci<creds.length&&di<debts.length){
+    const c=creds[ci],d=debts[di];
+    const a=Math.min(c.b,d.b);
+    if(a>0.49)transfers.push({from:d.n,to:c.n,amt:Math.round(a)});
+    c.b-=a;d.b-=a;
+    if(c.b<0.49)ci++;if(d.b<0.49)di++;
+  }
+
+  const sorted=[...people].sort((a,b)=>owed[b]-owed[a]);
+  const maxO=owed[sorted[0]]||1;
+  const sym=symOf(fromCcy);
+  const toSym=toCcy!=='none'?symOf(toCcy):'';
+
+  const el=document.getElementById('results');
+  el.innerHTML='';
+
+  const hr=document.createElement('hr');hr.className='r-sep';el.appendChild(hr);
+
+  const sec1=document.createElement('div');sec1.className='r-section-lbl';sec1.textContent='應付金額';el.appendChild(sec1);
+
+  sorted.forEach((p,ri)=>{
+    const c=pal(pidx(p));
+    const amt=owed[p];
+    const adv=parseFloat(payerAmounts[p])||0;
+    const isTop=amt===owed[sorted[0]];
+    const isBot=sorted.length>1&&amt===owed[sorted[sorted.length-1]];
+    const det=breakdown[p].map(d=>`${d.label} ${sym}${Math.floor(d.amt)}`).join(' · ');
+    const barPct=Math.round((amt/maxO)*100);
+    const convAmt=fxRate&&toCcy!=='none'&&toCcy!==fromCcy?Math.round(amt*fxRate):null;
+
+    const card=document.createElement('div');
+    card.className='p-card';
+    card.style.cssText=`background:${c.bg};border-color:${c.bd};${isTop?'border-width:1.5px;':''}`;
+    card.innerHTML=`
+      <div class="p-avatar" style="background:${c.av};color:${c.tx};">${p[0]}</div>
+      <div class="p-info">
+        <div class="p-name-row">
+          <span class="p-name" style="color:${c.tx};">${p}</span>
+          ${isTop?`<span class="badge" style="background:${c.tx};color:${c.bg};">最多</span>`:''}
+          ${isBot?`<span class="badge" style="background:${c.bd};color:${c.tx};">最少</span>`:''}
+          ${adv>0?`<span class="badge" style="background:${c.av};color:${c.tx};">墊付 ${sym}${adv}</span>`:''}
+        </div>
+        <div class="p-detail" style="color:${c.tx};">${det}</div>
+        <div class="bar-bg" style="background:${c.bd};"><div class="bar-fg" id="bar_${ri}" style="background:${c.tx};"></div></div>
+      </div>
+      <div class="p-amt-col">
+        <div class="p-amt-lbl" style="color:${c.tx};">應付</div>
+        <div class="p-amt" id="amt_${ri}" style="color:${c.tx};"><span class="p-amt-u">${sym}</span>0</div>
+        ${convAmt!==null?`<div class="p-conv" style="color:${c.tx};" id="conv_${ri}">≈ ${toSym}0</div>`:''}
+      </div>`;
+    el.appendChild(card);
+
+    setTimeout(()=>{
+      card.classList.add('show');
+      setTimeout(()=>{
+        document.getElementById(`bar_${ri}`).style.width=barPct+'%';
+        const amtEl=document.getElementById(`amt_${ri}`);
+        const convEl=document.getElementById(`conv_${ri}`);
+        const s=Date.now(),dur=560;
+        (function tick(){
+          const t=Math.min((Date.now()-s)/dur,1);
+          const e=1-Math.pow(1-t,3);
+          const v=Math.round(amt*e);
+          amtEl.innerHTML=`<span class="p-amt-u">${sym}</span>${v.toLocaleString()}`;
+          if(convEl){const cv=Math.round((convAmt)*e);convEl.textContent=`≈ ${toSym}${cv.toLocaleString()}`;}
+          if(t<1)requestAnimationFrame(tick);
+          else{
+            amtEl.innerHTML=`<span class="p-amt-u">${sym}</span>${amt.toLocaleString()}`;
+            if(convEl)convEl.textContent=`≈ ${toSym}${convAmt.toLocaleString()}`;
+          }
+        })();
+      },120);
+    },ri*85+60);
+  });
+
+  // transfers
+  const hasAdv=people.some(p=>(parseFloat(payerAmounts[p])||0)>0);
+  if(hasAdv){
+    const sec2=document.createElement('div');sec2.className='r-section-lbl';sec2.textContent='轉帳清單';el.appendChild(sec2);
+    if(transfers.length===0){
+      const ac=document.createElement('div');ac.className='all-clear';
+      ac.innerHTML=`<div class="all-clear-txt">✦ 已結清，無需轉帳</div>`;
+      el.appendChild(ac);
+      setTimeout(()=>ac.classList.add('show'),sorted.length*85+200);
+    } else {
+      transfers.forEach((t,i)=>{
+        const convT=fxRate&&toCcy!=='none'&&toCcy!==fromCcy?Math.round(t.amt*fxRate):null;
+        const tc=document.createElement('div');tc.className='t-card';
+        tc.innerHTML=`<span class="t-from">${t.from}</span><span class="t-arr">→</span><span class="t-to">${t.to}</span>
+          <span class="t-amt"><span class="t-u">${sym}</span><span id="ta_${i}">0</span>${convT!==null?` <span style="font-size:.72rem;opacity:.55;font-style:italic;">≈${toSym}${convT.toLocaleString()}</span>`:''}
+          </span>`;
+        el.appendChild(tc);
+        const delay=(sorted.length*85+180)+i*75;
+        setTimeout(()=>{
+          tc.classList.add('show');
+          const taEl=document.getElementById(`ta_${i}`);
+          const s=Date.now(),dur=420,a=t.amt;
+          (function tick(){
+            const tv=Math.min((Date.now()-s)/dur,1);
+            taEl.textContent=Math.round(a*(1-Math.pow(1-tv,3))).toLocaleString();
+            if(tv<1)requestAnimationFrame(tick);else taEl.textContent=a.toLocaleString();
+          })();
+        },delay);
+      });
+    }
+  }
+
+  if(rem>0.01){
+    const remEl=document.createElement('div');remEl.className='remainder';
+    remEl.innerHTML=`<div class="rem-icon">¢</div>
+      <div class="rem-body"><div class="rem-title">除不盡的零頭</div><div class="rem-sub">各成員已無條件捨去，此餘額尚未分配</div></div>
+      <div class="rem-amt">${sym}${rem%1===0?rem:rem.toFixed(2)}</div>`;
+    el.appendChild(remEl);
+    setTimeout(()=>remEl.classList.add('show'),sorted.length*85+300);
+  }
+
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
